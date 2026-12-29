@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#050B14" />
+    <meta
+      name="description"
+      content="Choose a video editing package for your next project with Y-Cuts Production."
+    />
+    <title>Y-Cuts Production — Video editing packages</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-i18n="skipLink">Skip to content</a>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="#" aria-label="Y-Cuts Production — Home" data-i18n-aria-label="brandLabel">
+          <span class="brand-mark" aria-hidden="true">Y</span>
+          <span class="brand-copy">
+            <span class="brand-name" lang="en" dir="ltr">Y-CUTS</span>
+            <span class="brand-caption" lang="en" dir="ltr">PRODUCTION</span>
+          </span>
+        </a>
+        <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="فتح القائمة">
+          <span></span><span></span><span></span>
+        </button>
+        <nav class="primary-nav" id="primary-nav" aria-label="Main navigation" data-i18n-aria-label="navLabel">
+          <a class="nav-link is-active" href="#main" data-i18n="navHome">Home</a>
+          <a class="nav-link" href="#catalog" data-i18n="navPackages">Packages</a>
+          <a class="nav-link" href="#long-videos" data-i18n="navLongVideos">Long videos</a>
+          <a class="nav-link" href="#subscriptions" data-i18n="navSubscriptions">Monthly plans</a>
+          <a class="nav-link" href="#customize" data-i18n="navCustom">Customize</a>
+          <a class="nav-link" href="#how-it-works" data-i18n="navHow">How it works</a>
+        </nav>
+        <button class="currency-toggle" id="currency-toggle" type="button" aria-label="Switch currency to Egyptian pounds">USD</button>
+        <button class="language-toggle" id="language-toggle" type="button" aria-label="Switch language to Arabic">
+          العربية
+        </button>
+        <button class="cart-button" id="cart-toggle" type="button" aria-expanded="false" aria-controls="cart-panel">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 1.9-1.4L21 9H7M10 21h.01M18 21h.01" /></svg>
+          <span data-i18n="cart">Cart</span>
+          <span class="cart-count" id="cart-count" aria-live="polite">0</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero container" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <span class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="heroEyebrow">Y-Cuts video editing</span></span>
+          <h1 id="hero-title"><span data-i18n="heroTitle">Your next video,<br />made to stand out.</span></h1>
+          <p data-i18n="heroDescription">Choose a ready-to-order editing package. Pick the video length that fits your idea and let us help bring it to life.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#catalog"><span data-i18n="heroButton">Explore packages</span> <span aria-hidden="true">←</span></a>
+            <span class="hero-note"><span class="note-icon" aria-hidden="true">↗</span><span data-i18n="heroNote">Video editing, made simple</span></span>
+          </div>
+          <div class="hero-proof" aria-label="Package benefits" data-i18n-aria-label="heroBenefits">
+            <span><i aria-hidden="true">✓</i><span data-i18n="heroBenefitOne">Clear package options</span></span>
+            <span><i aria-hidden="true">✓</i><span data-i18n="heroBenefitTwo">Upfront pricing</span></span>
+          </div>
+        </div>
+        <div class="hero-art" aria-label="A cinematic video preview" data-i18n-aria-label="heroArtLabel">
+          <div class="hero-image hero-image-back"></div>
+          <div class="hero-image hero-image-main">
+            <span class="image-label" lang="en" dir="ltr">MADE FOR YOUR STORY</span>
+            <span class="hero-play" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z" /></svg>
+            </span>
+            <span class="hero-image-caption" data-i18n="heroImageCaption">Make your story memorable</span>
+          </div>
+          <div class="hero-float-card">
+            <span class="float-play" aria-hidden="true">▶</span>
+            <span><strong data-i18n="heroCardTitle">Your idea, edited</strong><small data-i18n="heroCardCopy">Choose a length to get started</small></span>
+          </div>
+          <span class="hero-orbit orbit-one" aria-hidden="true"></span>
+          <span class="hero-orbit orbit-two" aria-hidden="true"></span>
+        </div>
+      </section>
+
+      <section class="catalog-section" id="catalog" aria-labelledby="catalog-title">
+        <div class="container">
+          <div class="section-heading catalog-heading">
+            <div>
+              <span class="eyebrow" data-i18n="catalogEyebrow">Choose your video length</span>
+              <h2 id="catalog-title" data-i18n="catalogTitle">Video editing packages</h2>
+              <p data-i18n="catalogDescription">Pick a duration that fits your project. Every package is priced upfront.</p>
+              <p class="catalog-disclaimer" data-i18n="catalogDisclaimer">Package prices are examples and can be updated to match your services.</p>
+            </div>
+            <label class="sort-control">
+              <span data-i18n="sortBy">Sort by</span>
+              <select id="sort-select" aria-label="Sort packages" data-i18n-aria-label="sortBy">
+                <option value="featured" data-i18n="sortFeatured">Recommended</option>
+                <option value="price-low" data-i18n="sortLow">Price: low to high</option>
+                <option value="price-high" data-i18n="sortHigh">Price: high to low</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="catalog-tools">
+            <div class="category-list" role="group" aria-label="Filter packages by duration" data-i18n-aria-label="filterPackages">
+              <button class="category-chip is-selected" type="button" data-category="all" aria-pressed="true" data-i18n="filterAll">All packages (6)</button>
+              <button class="category-chip" type="button" data-category="short" aria-pressed="false" data-i18n="filterShort">Up to 30 sec</button>
+              <button class="category-chip" type="button" data-category="medium" aria-pressed="false" data-i18n="filterMedium">45–60 sec</button>
+              <button class="category-chip" type="button" data-category="long" aria-pressed="false" data-i18n="filterLong">90 sec+</button>
+            </div>
+            <label class="search-box">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
+              <span class="visually-hidden" data-i18n="searchLabel">Search packages</span>
+              <input id="search-input" type="search" placeholder="Search packages..." data-i18n-placeholder="searchPlaceholder" autocomplete="off" />
+              <kbd>/</kbd>
+            </label>
+          </div>
+
+          <div class="product-grid" id="product-grid" aria-live="polite"></div>
+          <p class="empty-state" id="empty-state" hidden data-i18n="emptyState">No packages match your search. Try another term.</p>
+        </div>
+      </section>
+
+      <section class="long-package-section" id="long-videos" aria-labelledby="long-title">
+        <div class="container">
+          <div class="section-heading">
+            <span class="eyebrow" data-i18n="longEyebrow">More room for your story</span>
+            <h2 id="long-title" data-i18n="longTitle">Long-form video packages</h2>
+            <p data-i18n="longDescription">Need a longer edit? Choose a bundle for in-depth stories, events, and presentations.</p>
+            <p class="catalog-disclaimer" data-i18n="longDisclaimer">Example bundle pricing: 5 minutes $50, 10 minutes $90, 15 minutes $125.</p>
+          </div>
+          <div class="product-grid" id="long-product-grid" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="subscription-section" id="subscriptions" aria-labelledby="subscriptions-title">
+        <div class="container">
+          <div class="section-heading">
+            <span class="eyebrow" data-i18n="subscriptionsEyebrow">A consistent content rhythm</span>
+            <h2 id="subscriptions-title" data-i18n="subscriptionsTitle">Monthly video plans</h2>
+            <p data-i18n="subscriptionsDescription">Choose a monthly allowance of 30-second edited videos, with a clear weekly limit.</p>
+            <p class="catalog-disclaimer" data-i18n="subscriptionsDisclaimer">Subscription billing is not connected in this demo. Add a plan to your Messenger order request to confirm availability and terms.</p>
+          </div>
+          <div class="subscription-grid" id="subscription-grid"></div>
+        </div>
+      </section>
+
+      <section class="custom-section container" id="customize" aria-labelledby="custom-title">
+        <div class="section-heading">
+          <span class="eyebrow" data-i18n="customEyebrow">Made around your brief</span>
+          <h2 id="custom-title" data-i18n="customTitle">Build your own package</h2>
+          <p data-i18n="customDescription">Set your video requirements to get an instant estimate. Custom pricing starts at $14 per minute.</p>
+        </div>
+        <form class="custom-form" id="custom-package-form">
+          <div class="custom-fields">
+            <label class="custom-field">
+              <span data-i18n="customDuration">Video duration (minutes)</span>
+              <input id="custom-minutes" name="minutes" type="number" min="1" max="30" step="1" value="5" required />
+            </label>
+            <label class="custom-field">
+              <span data-i18n="customFormat">Video format</span>
+              <select id="custom-format" name="format">
+                <option value="landscape" data-i18n="formatLandscape">Landscape (16:9)</option>
+                <option value="vertical" data-i18n="formatVertical">Vertical (9:16)</option>
+                <option value="square" data-i18n="formatSquare">Square (1:1)</option>
+              </select>
+            </label>
+            <label class="custom-field">
+              <span data-i18n="customResolution">Resolution</span>
+              <select id="custom-resolution" name="resolution">
+                <option value="1080" data-i18n="resolution1080">Full HD (1080p)</option>
+                <option value="4k" data-i18n="resolution4k">4K (+$15)</option>
+              </select>
+            </label>
+            <label class="custom-field">
+              <span data-i18n="customStyle">Editing style</span>
+              <select id="custom-style" name="style">
+                <option value="clean" data-i18n="styleClean">Clean and modern</option>
+                <option value="cinematic" data-i18n="styleCinematic">Cinematic</option>
+                <option value="fast" data-i18n="styleFast">Fast-paced</option>
+              </select>
+            </label>
+          </div>
+          <fieldset class="custom-extras">
+            <legend data-i18n="customExtras">Optional extras</legend>
+            <label class="checkbox-option">
+              <input id="custom-captions" name="captions" type="checkbox" />
+              <span data-i18n="captions">Subtitles / captions (+$10)</span>
+            </label>
+            <label class="checkbox-option">
+              <input id="custom-graphics" name="graphics" type="checkbox" />
+              <span data-i18n="motionGraphics">Motion graphics (+$20)</span>
+            </label>
+            <label class="checkbox-option">
+              <input id="custom-rush" name="rush" type="checkbox" />
+              <span data-i18n="rushDelivery">Rush delivery (+$25)</span>
+            </label>
+          </fieldset>
+          <div class="custom-quote">
+            <div>
+              <span class="custom-estimate-label" data-i18n="estimateLabel">Estimated package price</span>
+              <output class="custom-estimate" id="custom-estimate" for="custom-minutes custom-resolution custom-captions custom-graphics custom-rush" aria-live="polite">$70</output>
+              <p class="custom-summary" id="custom-summary"></p>
+              <p class="custom-estimate-note" data-i18n="estimateNote">This is an estimate; your final quote may vary with the project brief.</p>
+            </div>
+            <button class="button button-primary" type="submit" data-i18n="customAdd">Add custom package to cart</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="how-section container" id="how-it-works" aria-labelledby="how-title">
+        <div class="section-heading">
+          <span class="eyebrow" data-i18n="howEyebrow">Simple from start to finish</span>
+          <h2 id="how-title" data-i18n="howTitle">From package to finished video</h2>
+        </div>
+        <div class="steps-grid">
+          <article class="step-card">
+            <span class="step-number">01</span>
+            <span class="step-icon" aria-hidden="true">⌕</span>
+            <h3 data-i18n="stepOneTitle">Choose a length</h3>
+            <p data-i18n="stepOneCopy">Pick the package that fits your video's runtime.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-number">02</span>
+            <span class="step-icon" aria-hidden="true">＋</span>
+            <h3 data-i18n="stepTwoTitle">Add to your cart</h3>
+            <p data-i18n="stepTwoCopy">Review your package and price before checkout.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-number">03</span>
+            <span class="step-icon" aria-hidden="true">↧</span>
+            <h3 data-i18n="stepThreeTitle">Bring your idea</h3>
+            <p data-i18n="stepThreeCopy">We’ll work with you on the edit after your order.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="cta-section container" aria-labelledby="cta-title">
+        <div class="cta-content">
+          <span class="eyebrow" data-i18n="ctaEyebrow">Have a different project?</span>
+          <h2 id="cta-title" data-i18n="ctaTitle">Let’s make it happen.</h2>
+          <p data-i18n="ctaCopy">Choose a package to get started with Y-Cuts Production.</p>
+        </div>
+        <a class="button button-primary" href="#catalog"><span data-i18n="ctaButton">View packages</span> <span aria-hidden="true">←</span></a>
+        <span class="cta-decoration" aria-hidden="true">Y</span>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <a class="brand footer-brand" href="#main" aria-label="Y-Cuts Production — back to top" data-i18n-aria-label="footerBrandLabel">
+          <span class="brand-mark" aria-hidden="true">Y</span>
+          <span class="brand-copy">
+            <span class="brand-name" lang="en" dir="ltr">Y-CUTS</span>
+            <span class="brand-caption" lang="en" dir="ltr">PRODUCTION</span>
+          </span>
+        </a>
+        <p data-i18n="footerCopy">Video editing to bring your story to life.</p>
+        <span class="copyright">© 2026 <span lang="en" dir="ltr">Y-Cuts Production.</span> <span data-i18n="allRightsReserved">All rights reserved.</span></span>
+      </div>
+    </footer>
+
+    <div class="page-scrim" id="page-scrim" hidden></div>
+    <aside class="cart-panel" id="cart-panel" role="dialog" aria-modal="true" aria-label="Shopping cart" data-i18n-aria-label="cart" aria-hidden="true">
+      <div class="cart-panel-header">
+        <div><span class="eyebrow" data-i18n="yourPicks">Your picks</span><h2 data-i18n="cart">Shopping cart</h2></div>
+        <button class="icon-button" id="cart-close" type="button" aria-label="Close cart" data-i18n-aria-label="closeCart">×</button>
+      </div>
+      <div class="cart-items" id="cart-items"></div>
+      <div class="cart-empty" id="cart-empty">
+        <span aria-hidden="true">▱</span>
+        <strong data-i18n="cartEmptyTitle">Your cart is empty</strong>
+        <p data-i18n="cartEmptyCopy">Choose a video package to get started.</p>
+        <button class="button button-secondary" id="browse-from-cart" type="button" data-i18n="browsePackages">Browse packages</button>
+      </div>
+      <div class="cart-summary" id="cart-summary" hidden>
+        <div class="cart-total" id="cart-one-time-row"><span data-i18n="oneTimeTotal">One-time total</span><strong id="cart-total"></strong></div>
+        <div class="cart-total" id="cart-monthly-row" hidden><span data-i18n="monthlyTotal">Monthly subscription total</span><strong id="cart-monthly-total"></strong></div>
+        <p class="demo-note" data-i18n="demoNote">Demo only — online payments are not enabled.</p>
+        <button class="button button-primary checkout-button" id="checkout-button" type="button"><span data-i18n="checkout">Review order</span> <span aria-hidden="true">←</span></button>
+      </div>
+    </aside>
+
+    <dialog class="preview-dialog" id="preview-dialog" aria-labelledby="preview-title">
+      <button class="icon-button dialog-close" type="button" data-close-dialog aria-label="Close preview" data-i18n-aria-label="closePreview">×</button>
+      <div class="preview-image" id="preview-image">
+        <span class="preview-stamp" lang="en" dir="ltr">Y-CUTS / PREVIEW</span>
+        <span class="preview-image-note" data-i18n="packagePreview">Package preview</span>
+      </div>
+      <div class="preview-content">
+        <span class="eyebrow" id="preview-category"></span>
+        <h2 id="preview-title"></h2>
+        <p id="preview-description"></p>
+        <div class="preview-meta" id="preview-meta"></div>
+        <div class="preview-buy-row"><strong id="preview-price"></strong><button class="button button-primary" id="preview-add" type="button" data-i18n="addToCart">Add to cart</button></div>
+        <p class="preview-disclaimer" data-i18n="previewDisclaimer">Package details are examples. Confirm the final service scope before ordering.</p>
+      </div>
+    </dialog>
+
+    <dialog class="checkout-dialog" id="checkout-dialog" aria-labelledby="checkout-title">
+      <button class="icon-button dialog-close" type="button" data-close-dialog aria-label="Close" data-i18n-aria-label="close">×</button>
+      <span class="checkout-icon" aria-hidden="true">✓</span>
+      <span class="eyebrow" data-i18n="lastStep">One last step</span>
+      <h2 id="checkout-title" data-i18n="checkoutTitle">Send your package details</h2>
+      <p class="checkout-copy" data-i18n="checkoutCopy">Review your order, then copy its details and open Messenger to send your request. Online payment is not enabled.</p>
+      <div class="checkout-order" id="checkout-order"></div>
+      <button class="button button-primary checkout-done" id="send-messenger-order" type="button" data-i18n="orderAction">Copy details &amp; open Messenger</button>
+      <a class="messenger-fallback-link" href="https://m.me/ycut.prodution" target="_blank" rel="noopener noreferrer" data-i18n="openMessenger">Open Messenger</a>
+      <p class="order-copy-status" id="order-copy-status" role="status" aria-live="polite"></p>
+      <textarea class="order-copy-fallback" id="order-copy-fallback" aria-label="Order details to copy manually" data-i18n-aria-label="orderFallbackLabel" readonly hidden rows="5"></textarea>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
