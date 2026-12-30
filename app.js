@@ -17,7 +17,7 @@ const subscriptionPlans = [
 ];
 
 const USD_TO_EGP_RATE = 54;
-const MESSENGER_ORDER_URL = "https://m.me/ycut.prodution";
+const MESSENGER_ORDER_URL = "https://m.me/ycut.production";
 
 const translations = {
   en: {
