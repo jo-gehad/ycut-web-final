@@ -1,0 +1,10 @@
+.git/
+.gitignore
+.assetsignore
+.dev.vars
+.wrangler/
+wrangler.jsonc
+README.md
+design-system.md
+src/
+migrations/

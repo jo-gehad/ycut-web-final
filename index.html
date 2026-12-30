@@ -16,6 +16,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
+    <script src="account-service.js" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -39,6 +40,13 @@
           <a class="nav-link" href="#subscriptions" data-i18n="navSubscriptions">Monthly plans</a>
           <a class="nav-link" href="#customize" data-i18n="navCustom">Customize</a>
           <a class="nav-link" href="#how-it-works" data-i18n="navHow">How it works</a>
+          <button class="account-toggle" id="account-toggle" type="button">
+            <span data-i18n="accountButton">Sign in / My account</span>
+            <span class="nav-points" id="account-points" aria-live="polite" hidden>
+              <span data-i18n="pointsShort">PTS</span>
+              <strong id="account-points-value">0</strong>
+            </span>
+          </button>
         </nav>
         <button class="currency-toggle" id="currency-toggle" type="button" aria-label="Switch currency to Egyptian pounds">USD</button>
         <button class="language-toggle" id="language-toggle" type="button" aria-label="Switch language to Arabic">
@@ -92,7 +100,7 @@
               <span class="eyebrow" data-i18n="catalogEyebrow">Choose your video length</span>
               <h2 id="catalog-title" data-i18n="catalogTitle">Video editing packages</h2>
               <p data-i18n="catalogDescription">Pick a duration that fits your project. Every package is priced upfront.</p>
-              <p class="catalog-disclaimer" data-i18n="catalogDisclaimer">Package prices are examples and can be updated to match your services.</p>
+              <p class="catalog-disclaimer" data-i18n="catalogDisclaimer">Confirm project scope and final details directly in Messenger.</p>
             </div>
             <label class="sort-control">
               <span data-i18n="sortBy">Sort by</span>
@@ -130,7 +138,7 @@
             <span class="eyebrow" data-i18n="longEyebrow">More room for your story</span>
             <h2 id="long-title" data-i18n="longTitle">Long-form video packages</h2>
             <p data-i18n="longDescription">Need a longer edit? Choose a bundle for in-depth stories, events, and presentations.</p>
-            <p class="catalog-disclaimer" data-i18n="longDisclaimer">Example bundle pricing: 5 minutes $50, 10 minutes $90, 15 minutes $125.</p>
+            <p class="catalog-disclaimer" data-i18n="longDisclaimer">Confirm project scope and final details directly in Messenger.</p>
           </div>
           <div class="product-grid" id="long-product-grid" aria-live="polite"></div>
         </div>
@@ -142,7 +150,7 @@
             <span class="eyebrow" data-i18n="subscriptionsEyebrow">A consistent content rhythm</span>
             <h2 id="subscriptions-title" data-i18n="subscriptionsTitle">Monthly video plans</h2>
             <p data-i18n="subscriptionsDescription">Choose a monthly allowance of 30-second edited videos, with a clear weekly limit.</p>
-            <p class="catalog-disclaimer" data-i18n="subscriptionsDisclaimer">Subscription billing is not connected in this demo. Add a plan to your Messenger order request to confirm availability and terms.</p>
+            <p class="catalog-disclaimer" data-i18n="subscriptionsDisclaimer">Confirm plan availability, order terms, and payment details directly in Messenger.</p>
           </div>
           <div class="subscription-grid" id="subscription-grid"></div>
         </div>
@@ -279,7 +287,7 @@
       <div class="cart-summary" id="cart-summary" hidden>
         <div class="cart-total" id="cart-one-time-row"><span data-i18n="oneTimeTotal">One-time total</span><strong id="cart-total"></strong></div>
         <div class="cart-total" id="cart-monthly-row" hidden><span data-i18n="monthlyTotal">Monthly subscription total</span><strong id="cart-monthly-total"></strong></div>
-        <p class="demo-note" data-i18n="demoNote">Demo only — online payments are not enabled.</p>
+        <p class="demo-note" data-i18n="demoNote">Order confirmation and payment details are finalized directly in Messenger.</p>
         <button class="button button-primary checkout-button" id="checkout-button" type="button"><span data-i18n="checkout">Review order</span> <span aria-hidden="true">←</span></button>
       </div>
     </aside>
@@ -296,7 +304,7 @@
         <p id="preview-description"></p>
         <div class="preview-meta" id="preview-meta"></div>
         <div class="preview-buy-row"><strong id="preview-price"></strong><button class="button button-primary" id="preview-add" type="button" data-i18n="addToCart">Add to cart</button></div>
-        <p class="preview-disclaimer" data-i18n="previewDisclaimer">Package details are examples. Confirm the final service scope before ordering.</p>
+        <p class="preview-disclaimer" data-i18n="previewDisclaimer">Confirm the final service scope and delivery details directly in Messenger.</p>
       </div>
     </dialog>
 
@@ -305,12 +313,129 @@
       <span class="checkout-icon" aria-hidden="true">✓</span>
       <span class="eyebrow" data-i18n="lastStep">One last step</span>
       <h2 id="checkout-title" data-i18n="checkoutTitle">Send your package details</h2>
-      <p class="checkout-copy" data-i18n="checkoutCopy">Review your order, then copy its details and open Messenger to send your request. Online payment is not enabled.</p>
+      <p class="checkout-copy" data-i18n="checkoutCopy">Review your order and enter your contact details. Order confirmation and payment details are finalized directly in Messenger.</p>
+      <form class="checkout-customer-fields" id="checkout-customer-form">
+        <label class="checkout-customer-field">
+          <span data-i18n="firstName">First name</span>
+          <input id="checkout-first-name" name="first-name" type="text" autocomplete="given-name" dir="auto" maxlength="80" required />
+        </label>
+        <label class="checkout-customer-field">
+          <span data-i18n="lastName">Last name</span>
+          <input id="checkout-last-name" name="last-name" type="text" autocomplete="family-name" dir="auto" maxlength="80" required />
+        </label>
+        <label class="checkout-customer-field">
+          <span data-i18n="emailAddress">Email address</span>
+          <input id="checkout-email" name="email" type="email" autocomplete="email" dir="ltr" maxlength="254" required />
+        </label>
+        <label class="checkout-customer-field">
+          <span data-i18n="customerPhone">Phone / WhatsApp (optional)</span>
+          <input id="checkout-phone" name="phone" type="tel" autocomplete="tel" dir="ltr" maxlength="32" />
+        </label>
+      </form>
       <div class="checkout-order" id="checkout-order"></div>
-      <button class="button button-primary checkout-done" id="send-messenger-order" type="button" data-i18n="orderAction">Copy details &amp; open Messenger</button>
-      <a class="messenger-fallback-link" href="https://m.me/ycut.prodution" target="_blank" rel="noopener noreferrer" data-i18n="openMessenger">Open Messenger</a>
+      <section class="checkout-loyalty" id="checkout-loyalty" aria-label="Loyalty points" data-i18n-aria-label="loyaltyBalance">
+        <div class="checkout-loyalty-account" id="checkout-loyalty-account" hidden>
+          <div class="loyalty-balance-row">
+            <span data-i18n="loyaltyBalance">Loyalty points balance</span>
+            <strong id="checkout-points-balance" aria-live="polite">0</strong>
+          </div>
+          <p class="points-rule-note" data-i18n="pointsRuleNote">Earn 10 points per 100 EGP of final spend; USD totals use the site's exchange rate.</p>
+          <p class="points-earned-preview" id="points-earned-preview" aria-live="polite"></p>
+          <label class="redeem-points-option" id="redeem-points-option" hidden>
+            <input id="redeem-points" type="checkbox" />
+            <span data-i18n="redeemPoints">Redeem 100 points for 10% off (up to 10%)</span>
+          </label>
+        </div>
+        <div class="checkout-loyalty-anonymous" id="checkout-loyalty-anonymous" hidden>
+          <p data-i18n="signInForPoints">Sign in or create an account to earn and redeem points.</p>
+          <button class="text-button" id="checkout-sign-in" type="button" data-i18n="signInToEarn">Sign in to earn points</button>
+        </div>
+      </section>
+      <div class="checkout-pricing" id="checkout-pricing"></div>
+      <button class="button button-primary checkout-done" id="copy-order-details" type="button" data-i18n="copyOrderDetails">1. Copy Order &amp; Payment Details</button>
+      <a class="button button-secondary checkout-messenger is-disabled" id="send-messenger-order" href="https://m.me/ycut.prodution" target="_blank" rel="noopener noreferrer" aria-disabled="true" tabindex="-1" title="Copy the order details first" data-i18n="sendViaMessenger">2. Send via Messenger</a>
       <p class="order-copy-status" id="order-copy-status" role="status" aria-live="polite"></p>
       <textarea class="order-copy-fallback" id="order-copy-fallback" aria-label="Order details to copy manually" data-i18n-aria-label="orderFallbackLabel" readonly hidden rows="5"></textarea>
+    </dialog>
+
+    <dialog class="account-dialog" id="account-dialog" aria-labelledby="account-title">
+      <button class="icon-button dialog-close" type="button" data-close-dialog aria-label="Close" data-i18n-aria-label="close">×</button>
+      <div class="account-dialog-content">
+        <span class="eyebrow" data-i18n="accountEyebrow">Y-Cuts account</span>
+        <h2 id="account-title" data-i18n="accountTitle">Sign in or create an account</h2>
+        <section id="account-auth-view">
+          <div class="account-mode-tabs" role="tablist" aria-label="Account access" data-i18n-aria-label="accountAccessLabel">
+            <button class="account-mode-tab is-selected" id="account-login-mode" type="button" role="tab" aria-controls="account-auth-form" aria-selected="true" data-i18n="loginTab">Sign in</button>
+            <button class="account-mode-tab" id="account-signup-mode" type="button" role="tab" aria-controls="account-auth-form" aria-selected="false" data-i18n="signupTab">Create account</button>
+          </div>
+          <form class="account-form" id="account-auth-form">
+            <div class="account-name-fields" id="account-name-fields" hidden>
+              <label class="account-field">
+                <span data-i18n="firstName">First name</span>
+                <input id="account-first-name" name="first-name" type="text" autocomplete="given-name" dir="auto" maxlength="80" />
+              </label>
+              <label class="account-field">
+                <span data-i18n="lastName">Last name</span>
+                <input id="account-last-name" name="last-name" type="text" autocomplete="family-name" dir="auto" maxlength="80" />
+              </label>
+              <label class="account-field">
+                <span data-i18n="customerPhone">Phone / WhatsApp (optional)</span>
+                <input id="account-phone" name="phone" type="tel" autocomplete="tel" dir="ltr" maxlength="32" />
+              </label>
+            </div>
+            <label class="account-field">
+              <span data-i18n="emailAddress">Email address</span>
+              <input id="account-email" name="email" type="email" autocomplete="email" dir="ltr" maxlength="254" required />
+            </label>
+            <label class="account-field">
+              <span data-i18n="passwordLabel">Password (8 characters minimum)</span>
+              <input id="account-password" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" dir="ltr" required />
+            </label>
+            <button class="button button-primary account-submit" id="account-submit" type="submit" data-i18n="loginAction">Sign in</button>
+          </form>
+          <p class="account-status" id="account-auth-status" role="status" aria-live="polite"></p>
+          <p class="account-local-note" data-i18n="localAccountNote">Account details and points stay on this device. Passwords are hashed; production accounts need a trusted server.</p>
+        </section>
+        <section id="account-dashboard" hidden>
+          <div class="account-profile-heading">
+            <div>
+              <h3 id="account-display-name"></h3>
+              <p id="account-display-email"></p>
+            </div>
+            <div class="account-points-card">
+              <span data-i18n="loyaltyBalance">Loyalty points balance</span>
+              <strong><span id="account-dashboard-points">0</span> <span data-i18n="pointsShort">PTS</span></strong>
+            </div>
+          </div>
+          <div class="account-view-tabs" role="tablist" aria-label="Account pages" data-i18n-aria-label="accountPagesLabel">
+            <button class="account-view-tab is-selected" id="account-overview-tab" type="button" role="tab" aria-controls="account-overview-panel" aria-selected="true" data-i18n="accountOverview">My account</button>
+            <button class="account-view-tab" id="account-history-tab" type="button" role="tab" aria-controls="account-history-panel" aria-selected="false" data-i18n="orderPointsHistory">Order &amp; points history</button>
+          </div>
+          <section id="account-overview-panel">
+            <form class="account-form" id="account-profile-form">
+              <label class="account-field">
+                <span data-i18n="firstName">First name</span>
+                <input id="profile-first-name" name="first-name" type="text" autocomplete="given-name" dir="auto" maxlength="80" required />
+              </label>
+              <label class="account-field">
+                <span data-i18n="lastName">Last name</span>
+                <input id="profile-last-name" name="last-name" type="text" autocomplete="family-name" dir="auto" maxlength="80" required />
+              </label>
+              <label class="account-field">
+                <span data-i18n="customerPhone">Phone / WhatsApp (optional)</span>
+                <input id="profile-phone" name="phone" type="tel" autocomplete="tel" dir="ltr" maxlength="32" />
+              </label>
+              <button class="button button-primary account-submit" type="submit" data-i18n="saveProfile">Save profile</button>
+            </form>
+            <p class="account-status" id="account-profile-status" role="status" aria-live="polite"></p>
+            <button class="button button-secondary account-signout" id="account-signout" type="button" data-i18n="signOut">Sign out</button>
+          </section>
+          <section id="account-history-panel" hidden>
+            <div class="account-history-list" id="account-history-list"></div>
+            <p class="account-history-empty" id="account-history-empty" data-i18n="historyEmpty" hidden>No orders or points activity yet.</p>
+          </section>
+        </section>
+      </div>
     </dialog>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
