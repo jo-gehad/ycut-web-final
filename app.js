@@ -127,13 +127,14 @@ const translations = {
     historyOrder: "Order from {date}",
     historyPrice: "Final total: {price}",
     historyPoints: "Redeemed {redeemed} · earned {earned}",
-    localAccountNote: "Your account, points, and order history are stored securely. Optional phone details stay on this device.",
+    localAccountNote: "Your account, phone number, points, and order history are stored securely.",
     accountSaved: "Profile saved.",
     accountSignedIn: "Signed in successfully.",
     accountCreated: "Account created. You are signed in.",
     accountSignedOut: "You have signed out.",
     accountErrorInvalidName: "Enter your first and last name.",
     accountErrorInvalidEmail: "Enter a valid email address.",
+    accountErrorInvalidPhone: "Phone number must be 32 characters or fewer.",
     accountErrorShortPassword: "Use a password with at least 8 characters.",
     accountErrorLongPassword: "Use a password of no more than 128 characters.",
     accountErrorDuplicateEmail: "An account with this email already exists. Sign in instead.",
@@ -145,7 +146,7 @@ const translations = {
     accountErrorSignInRequired: "Sign in again to continue with loyalty points.",
     accountErrorInvalidOrder: "The cart could not be validated. Please review your order.",
     accountErrorInvalidPoints: "The points redemption request is invalid.",
-    accountErrorServerConfig: "Account authentication is not configured on this Worker. Set the SESSION_SECRET secret.",
+    accountErrorServerConfig: "The SESSION_SECRET must contain at least 32 characters.",
     accountErrorNetwork: "Could not reach the account service. Check your connection and try again.",
     accountErrorServer: "The account service returned an invalid response. Please try again.",
     accountErrorGeneric: "The account could not be updated. Please try again.",
@@ -268,13 +269,14 @@ const translations = {
     historyOrder: "طلب بتاريخ {date}",
     historyPrice: "الإجمالي النهائي: {price}",
     historyPoints: "استُبدل {redeemed} · كُسب {earned}",
-    localAccountNote: "تُحفظ بيانات الحساب والنقاط وسجل الطلبات في قاعدة بيانات آمنة. يُحفظ رقم الهاتف الاختياري على هذا الجهاز فقط.",
+    localAccountNote: "تُحفظ بيانات الحساب ورقم الهاتف والنقاط وسجل الطلبات في قاعدة بيانات آمنة.",
     accountSaved: "تم حفظ بيانات الحساب.",
     accountSignedIn: "تم تسجيل الدخول بنجاح.",
     accountCreated: "تم إنشاء الحساب وتسجيل الدخول.",
     accountSignedOut: "تم تسجيل الخروج.",
     accountErrorInvalidName: "أدخل الاسم الأول واسم العائلة.",
     accountErrorInvalidEmail: "أدخل بريداً إلكترونياً صالحاً.",
+    accountErrorInvalidPhone: "يجب ألا يتجاوز رقم الهاتف ٣٢ حرفاً.",
     accountErrorShortPassword: "استخدم كلمة مرور من ٨ أحرف على الأقل.",
     accountErrorLongPassword: "يجب ألا تتجاوز كلمة المرور ١٢٨ حرفاً.",
     accountErrorDuplicateEmail: "يوجد حساب بهذا البريد. سجّل الدخول بدلاً من ذلك.",
@@ -286,7 +288,7 @@ const translations = {
     accountErrorSignInRequired: "سجّل الدخول مجدداً للمتابعة باستخدام نقاط الولاء.",
     accountErrorInvalidOrder: "تعذّر التحقق من السلة. راجع طلبك وحاول مرة أخرى.",
     accountErrorInvalidPoints: "طلب استبدال النقاط غير صالح.",
-    accountErrorServerConfig: "لم يتم إعداد تسجيل الدخول في Worker. أضف السر SESSION_SECRET.",
+    accountErrorServerConfig: "يجب ألا يقل طول SESSION_SECRET عن ٣٢ حرفاً.",
     accountErrorNetwork: "تعذّر الاتصال بخدمة الحساب. تحقق من اتصالك وحاول مرة أخرى.",
     accountErrorServer: "استجابت خدمة الحساب بشكل غير صالح. حاول مرة أخرى.",
     accountErrorGeneric: "تعذر تحديث الحساب. حاول مرة أخرى.",
@@ -433,6 +435,7 @@ function accountErrorMessage(error) {
   const keys = {
     invalidName: "accountErrorInvalidName",
     invalidEmail: "accountErrorInvalidEmail",
+    invalidPhone: "accountErrorInvalidPhone",
     shortPassword: "accountErrorShortPassword",
     longPassword: "accountErrorLongPassword",
     duplicateEmail: "accountErrorDuplicateEmail",
@@ -449,6 +452,7 @@ function accountErrorMessage(error) {
     serverError: "accountErrorServer",
   };
   if (keys[error?.code]) return t(keys[error.code]);
+  if (error?.detail) return error.detail;
   console.error("Account operation failed:", error);
   return t("accountErrorGeneric");
 }

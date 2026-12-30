@@ -1,13 +1,13 @@
 (() => {
   "use strict";
 
-  const PHONE_KEY_PREFIX = "ycuts-account-phone-v1:";
   const POINTS_PER_100_EGP = 10;
   const POINTS_REDEEMED_PER_ORDER = 100;
   const REDEMPTION_RATE = 0.1;
   const apiErrorCodes = {
     invalid_name: "invalidName",
     invalid_email: "invalidEmail",
+    invalid_phone: "invalidPhone",
     short_password: "shortPassword",
     long_password: "longPassword",
     duplicate_email: "duplicateEmail",
@@ -26,9 +26,10 @@
     return crypto.randomUUID();
   }
 
-  function serviceError(code) {
-    const error = new Error(code);
+  function serviceError(code, detail = "") {
+    const error = new Error(detail || code);
     error.code = apiErrorCodes[code] || code;
+    error.detail = detail;
     return error;
   }
 
@@ -54,30 +55,13 @@
       error.cause = cause;
       throw error;
     }
-    if (!response.ok) throw serviceError(data?.error || "serverError");
+    if (!response.ok) throw serviceError(data?.code || data?.error || "serverError", data?.message || "");
     return data;
-  }
-
-  function readPhone(userId) {
-    try {
-      return localStorage.getItem(`${PHONE_KEY_PREFIX}${userId}`) || "";
-    } catch (error) {
-      console.warn("Could not read the saved phone number:", error);
-      return "";
-    }
-  }
-
-  function savePhone(userId, phone) {
-    try {
-      localStorage.setItem(`${PHONE_KEY_PREFIX}${userId}`, String(phone || "").trim());
-    } catch (error) {
-      console.warn("Could not save the phone number on this device:", error);
-    }
   }
 
   function setAccountData(data) {
     currentProfile = data?.profile
-      ? { ...data.profile, phone: readPhone(data.profile.id) }
+      ? { ...data.profile, phone: data.profile.phone || "" }
       : null;
     orderHistory = Array.isArray(data?.history) ? data.history : [];
     return currentProfile;
@@ -119,10 +103,7 @@
   }
 
   async function register({ firstName, lastName, email, phone, password }) {
-    const profile = await authenticate("/api/signup", { firstName, lastName, email, password });
-    savePhone(profile.id, phone);
-    currentProfile.phone = String(phone || "").trim();
-    return currentProfile;
+    return authenticate("/api/signup", { firstName, lastName, email, phone, password });
   }
 
   async function login({ email, password }) {
@@ -132,11 +113,9 @@
   async function updateProfile({ firstName, lastName, phone }) {
     const data = await api("/api/profile/update", {
       method: "POST",
-      body: { firstName, lastName },
+      body: { firstName, lastName, phone },
     });
     setAccountData({ ...data, history: orderHistory });
-    savePhone(currentProfile.id, phone);
-    currentProfile.phone = String(phone || "").trim();
     return currentProfile;
   }
 

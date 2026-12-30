@@ -4,7 +4,9 @@ CREATE TABLE IF NOT EXISTS users (
   last_name TEXT NOT NULL,
   email TEXT NOT NULL,
   password_hash TEXT NOT NULL,
-  points INTEGER NOT NULL DEFAULT 0 CHECK (points >= 0)
+  points INTEGER NOT NULL DEFAULT 0 CHECK (points >= 0),
+  phone TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique
@@ -25,3 +27,8 @@ CREATE TABLE IF NOT EXISTS orders (
 
 CREATE INDEX IF NOT EXISTS orders_user_created_at
   ON orders (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS ycut_worker_config (
+  key TEXT PRIMARY KEY NOT NULL,
+  value TEXT NOT NULL
+);

@@ -6,6 +6,32 @@ const POINTS_REDEEMED_PER_ORDER = 100;
 const USD_TO_EGP_RATE = 54;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+const databaseSchemaPromises = new WeakMap();
+let databaseFallbackSessionSecret;
+
+const schemaDefinitions = {
+  users: {
+    id: "TEXT",
+    first_name: "TEXT NOT NULL DEFAULT ''",
+    last_name: "TEXT NOT NULL DEFAULT ''",
+    email: "TEXT NOT NULL DEFAULT ''",
+    password_hash: "TEXT NOT NULL DEFAULT ''",
+    points: "INTEGER NOT NULL DEFAULT 0 CHECK (points >= 0)",
+    phone: "TEXT NOT NULL DEFAULT ''",
+    created_at: "TEXT NOT NULL DEFAULT '1970-01-01T00:00:00.000Z'",
+  },
+  orders: {
+    order_id: "TEXT NOT NULL DEFAULT ''",
+    user_id: "TEXT NOT NULL DEFAULT ''",
+    created_at: "TEXT NOT NULL DEFAULT '1970-01-01T00:00:00.000Z'",
+    subtotal_cents: "INTEGER NOT NULL DEFAULT 0 CHECK (subtotal_cents >= 0)",
+    discount_cents: "INTEGER NOT NULL DEFAULT 0 CHECK (discount_cents >= 0)",
+    final_total_cents: "INTEGER NOT NULL DEFAULT 0 CHECK (final_total_cents >= 0)",
+    points_redeemed: "INTEGER NOT NULL DEFAULT 0 CHECK (points_redeemed >= 0)",
+    points_earned: "INTEGER NOT NULL DEFAULT 0 CHECK (points_earned >= 0)",
+    items_json: "TEXT NOT NULL DEFAULT '[]'",
+  },
+};
 
 const products = {
   "video-15": { name: "15-second video", price: 5 },
@@ -41,6 +67,86 @@ function json(data, status = 200, headers = {}) {
   });
 }
 
+async function ensureTableColumns(db, tableName, definitions) {
+  const tableInfo = await db.prepare(`PRAGMA table_info(${tableName})`).all();
+  const columns = new Set((tableInfo.results || []).map((column) => column.name));
+  for (const [columnName, definition] of Object.entries(definitions)) {
+    if (columns.has(columnName)) continue;
+    try {
+      await db.prepare(`ALTER TABLE ${tableName} ADD COLUMN ${columnName} ${definition}`).run();
+    } catch (error) {
+      const latestTableInfo = await db.prepare(`PRAGMA table_info(${tableName})`).all();
+      const latestColumns = new Set((latestTableInfo.results || []).map((column) => column.name));
+      if (!latestColumns.has(columnName)) throw error;
+    }
+  }
+}
+
+function ensureDatabaseSchema(db) {
+  let schemaPromise = databaseSchemaPromises.get(db);
+  if (!schemaPromise) {
+    schemaPromise = (async () => {
+      await db.prepare(
+        `CREATE TABLE IF NOT EXISTS users (
+          id TEXT PRIMARY KEY NOT NULL,
+          first_name TEXT NOT NULL,
+          last_name TEXT NOT NULL,
+          email TEXT NOT NULL,
+          password_hash TEXT NOT NULL,
+          points INTEGER NOT NULL DEFAULT 0 CHECK (points >= 0),
+          phone TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )`,
+      ).run();
+      await ensureTableColumns(db, "users", schemaDefinitions.users);
+      await db.prepare(
+        "UPDATE users SET id = lower(hex(randomblob(16))) WHERE id IS NULL OR id = ''",
+      ).run();
+      await db.prepare(
+        `UPDATE users SET created_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+         WHERE created_at IS NULL OR created_at = '' OR created_at = '1970-01-01T00:00:00.000Z'`,
+      ).run();
+      await db.prepare(
+        "CREATE UNIQUE INDEX IF NOT EXISTS users_id_unique ON users (id)",
+      ).run();
+      await db.prepare(
+        "CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (email COLLATE NOCASE)",
+      ).run();
+
+      await db.prepare(
+        `CREATE TABLE IF NOT EXISTS orders (
+          order_id TEXT NOT NULL,
+          user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+          created_at TEXT NOT NULL,
+          subtotal_cents INTEGER NOT NULL CHECK (subtotal_cents >= 0),
+          discount_cents INTEGER NOT NULL CHECK (discount_cents >= 0),
+          final_total_cents INTEGER NOT NULL CHECK (final_total_cents >= 0),
+          points_redeemed INTEGER NOT NULL CHECK (points_redeemed >= 0),
+          points_earned INTEGER NOT NULL CHECK (points_earned >= 0),
+          items_json TEXT NOT NULL,
+          PRIMARY KEY (user_id, order_id)
+        )`,
+      ).run();
+      await ensureTableColumns(db, "orders", schemaDefinitions.orders);
+      await db.prepare(
+        "CREATE UNIQUE INDEX IF NOT EXISTS orders_user_order_unique ON orders (user_id, order_id)",
+      ).run();
+      await db.prepare(
+        "CREATE INDEX IF NOT EXISTS orders_user_created_at ON orders (user_id, created_at DESC)",
+      ).run();
+      await db.prepare(
+        `CREATE TABLE IF NOT EXISTS ycut_worker_config (
+          key TEXT PRIMARY KEY NOT NULL,
+          value TEXT NOT NULL
+        )`,
+      ).run();
+    })();
+    databaseSchemaPromises.set(db, schemaPromise);
+    schemaPromise.catch(() => databaseSchemaPromises.delete(db));
+  }
+  return schemaPromise;
+}
+
 function base64UrlEncode(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -53,13 +159,32 @@ function base64UrlDecode(value) {
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
 
-function getSessionKey(env) {
-  if (typeof env.SESSION_SECRET !== "string" || env.SESSION_SECRET.length < 32) {
+async function getSessionKey(env) {
+  let secret = env.SESSION_SECRET;
+  if (typeof secret === "string" && secret.length > 0 && secret.length < 32) {
     throw apiError("server_config", 503);
+  }
+  if (!secret) {
+    if (databaseFallbackSessionSecret) {
+      secret = databaseFallbackSessionSecret;
+    } else {
+      const candidate = base64UrlEncode(crypto.getRandomValues(new Uint8Array(32)));
+      await env.DB.prepare(
+        "INSERT OR IGNORE INTO ycut_worker_config (key, value) VALUES ('session_secret', ?)",
+      ).bind(candidate).run();
+      const configured = await env.DB.prepare(
+        "SELECT value FROM ycut_worker_config WHERE key = 'session_secret'",
+      ).first();
+      if (typeof configured?.value !== "string" || configured.value.length < 32) {
+        throw apiError("server_config", 503);
+      }
+      databaseFallbackSessionSecret = configured.value;
+      secret = configured.value;
+    }
   }
   return crypto.subtle.importKey(
     "raw",
-    encoder.encode(env.SESSION_SECRET),
+    encoder.encode(secret),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign", "verify"],
@@ -195,14 +320,14 @@ function profileFromRow(row) {
     firstName: row.first_name,
     lastName: row.last_name,
     email: row.email,
-    phone: "",
+    phone: row.phone || "",
     points: row.points,
   };
 }
 
 async function getUserById(db, userId) {
   return db.prepare(
-    "SELECT id, first_name, last_name, email, points FROM users WHERE id = ?",
+    "SELECT id, first_name, last_name, email, points, phone, created_at FROM users WHERE id = ?",
   ).bind(userId).first();
 }
 
@@ -247,9 +372,11 @@ async function signUp(request, env) {
   const firstName = typeof body.firstName === "string" ? body.firstName.trim() : "";
   const lastName = typeof body.lastName === "string" ? body.lastName.trim() : "";
   const email = normalizeEmail(body.email);
+  const phone = typeof body.phone === "string" ? body.phone.trim() : "";
   validatePassword(body.password);
   if (!validateName(firstName) || !validateName(lastName)) throw apiError("invalid_name");
   if (!validEmail(email)) throw apiError("invalid_email");
+  if (phone.length > 32) throw apiError("invalid_phone");
   const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ? COLLATE NOCASE")
     .bind(email).first();
   if (existing) throw apiError("duplicate_email", 409);
@@ -259,10 +386,11 @@ async function signUp(request, env) {
   const token = await createSession(userId, env);
   try {
     await env.DB.prepare(
-      "INSERT INTO users (id, first_name, last_name, email, password_hash, points) VALUES (?, ?, ?, ?, ?, 0)",
-    ).bind(userId, firstName, lastName, email, passwordHash).run();
+      `INSERT INTO users (id, first_name, last_name, email, password_hash, points, phone, created_at)
+       VALUES (?, ?, ?, ?, ?, 0, ?, ?)`,
+    ).bind(userId, firstName, lastName, email, passwordHash, phone, new Date().toISOString()).run();
   } catch (error) {
-    if (/unique|constraint/i.test(error?.message || "")) throw apiError("duplicate_email", 409);
+    if (/unique/i.test(error?.message || "")) throw apiError("duplicate_email", 409);
     throw error;
   }
   const user = await getUserById(env.DB, userId);
@@ -279,7 +407,8 @@ async function login(request, env) {
     throw apiError("credentials", 401);
   }
   const user = await env.DB.prepare(
-    "SELECT id, first_name, last_name, email, password_hash, points FROM users WHERE email = ? COLLATE NOCASE",
+    `SELECT id, first_name, last_name, email, password_hash, points, phone, created_at
+     FROM users WHERE email = ? COLLATE NOCASE`,
   ).bind(email).first();
   const passwordResult = user ? await verifyPassword(body.password, user.password_hash) : { valid: false };
   if (!passwordResult.valid) {
@@ -453,9 +582,11 @@ async function updateProfile(request, env) {
   if (!userId) throw apiError("sign_in_required", 401);
   const body = await readJson(request);
   if (!validateName(body.firstName) || !validateName(body.lastName)) throw apiError("invalid_name");
+  const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+  if (phone.length > 32) throw apiError("invalid_phone");
   await env.DB.prepare(
-    "UPDATE users SET first_name = ?, last_name = ? WHERE id = ?",
-  ).bind(body.firstName.trim(), body.lastName.trim(), userId).run();
+    "UPDATE users SET first_name = ?, last_name = ?, phone = ? WHERE id = ?",
+  ).bind(body.firstName.trim(), body.lastName.trim(), phone, userId).run();
   const user = await getUserById(env.DB, userId);
   if (!user) throw apiError("sign_in_required", 401);
   return json({ profile: profileFromRow(user) });
@@ -481,12 +612,16 @@ export default {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     try {
+      await ensureDatabaseSchema(env.DB);
       return await routeApi(request, env);
     } catch (error) {
       if (!error?.status) console.error("Y-Cuts API request failed:", error);
       const status = error?.status || 500;
-      const code = error?.code || "internal_error";
-      return json({ error: code }, status);
+      const code = typeof error?.code === "string" ? error.code : "internal_error";
+      const message = typeof error?.message === "string" && error.message
+        ? error.message
+        : "The account service encountered an unexpected error.";
+      return json({ error: message, code }, status);
     }
   },
 };
