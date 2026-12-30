@@ -134,20 +134,21 @@
     return { profile: currentProfile, quote: data.quote };
   }
 
-  async function confirmOrder(order) {
+  async function submitOrder(order) {
     const data = await api("/api/points/update", {
       method: "POST",
       body: {
         orderId: order.id,
         items: order.items,
         pointsRedeemed: order.pointsRedeemed,
+        contact: order.contact,
       },
     });
     setAccountData({ profile: data.profile, history: [data.order, ...orderHistory.filter((entry) => entry.id !== data.order.id)] });
     return {
       profile: currentProfile,
       order: data.order,
-      alreadyConfirmed: Boolean(data.alreadyConfirmed),
+      alreadySubmitted: Boolean(data.alreadySubmitted),
     };
   }
 
@@ -161,7 +162,7 @@
 
   window.YCutsAccountService = Object.freeze({
     calculatePoints,
-    confirmOrder,
+    submitOrder,
     createOrderId: createId,
     getCurrentProfile,
     getHistory,

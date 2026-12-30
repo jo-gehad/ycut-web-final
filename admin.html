@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#050B14" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Order review — Y-Cuts Production</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="admin.js" defer></script>
+  </head>
+  <body class="admin-page">
+    <main class="admin-main">
+      <header class="admin-heading">
+        <a class="brand" href="/" aria-label="Y-Cuts Production home">
+          <span class="brand-mark" aria-hidden="true">Y</span>
+          <span class="brand-copy">
+            <span class="brand-name" lang="en">Y-CUTS</span>
+            <span class="brand-caption" lang="en">PRODUCTION</span>
+          </span>
+        </a>
+        <button class="button button-secondary" id="admin-logout" type="button" hidden>Sign out</button>
+      </header>
+
+      <section class="admin-login-card" id="admin-login-view">
+        <span class="eyebrow">Private order review</span>
+        <h1>Administrator sign in</h1>
+        <p>Use the password configured as the Cloudflare <code>ADMIN_PASSWORD</code> secret.</p>
+        <form id="admin-login-form">
+          <label class="account-field" for="admin-password">Admin password
+            <input id="admin-password" name="password" type="password" autocomplete="current-password" required />
+          </label>
+          <button class="button button-primary" id="admin-login-submit" type="submit">Sign in</button>
+        </form>
+        <p class="admin-message" id="admin-login-message" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="admin-orders-view" id="admin-orders-view" hidden>
+        <div class="admin-orders-heading">
+          <div>
+            <span class="eyebrow">Y-Cuts Production</span>
+            <h1>Order review</h1>
+          </div>
+          <button class="button button-secondary" id="admin-refresh" type="button">Refresh orders</button>
+        </div>
+        <p class="admin-message" id="admin-orders-message" role="status" aria-live="polite"></p>
+        <div class="admin-order-list" id="admin-order-list"></div>
+        <p class="admin-empty" id="admin-orders-empty" hidden>No orders have been submitted yet.</p>
+      </section>
+    </main>
+  </body>
+</html>

@@ -106,7 +106,15 @@ const translations = {
     loyaltyBalance: "Loyalty points balance",
     pointsRuleNote: "Earn 10 points per 100 EGP of final spend; USD totals use the site's exchange rate.",
     pointsEarnedPreview: "You will earn +{points} points from this order.",
-    pointsEarnedNow: "You earned +{points} points from this order.",
+    pendingPaymentConfirmation: "+{points} points pending payment confirmation.",
+    orderPending: "Pending",
+    orderApproved: "Approved",
+    orderRejected: "Rejected",
+    signInToSubmitOrder: "Sign in to submit and track this order.",
+    submittingOrder: "Submitting your order securely…",
+    orderSubmitted: "Order submitted. Earned points are pending until payment is approved.",
+    orderCopiedPending: "Details copied. Send the request in Messenger; points are added only after payment is approved.",
+    messengerPopupBlocked: "Allow pop-ups to open Messenger and submit your order.",
     redeemPoints: "Redeem 100 points for 10% off (up to 10%)",
     signInForPoints: "Sign in or create an account to earn and redeem points.",
     signInToEarn: "Sign in to earn points",
@@ -150,9 +158,8 @@ const translations = {
     accountErrorNetwork: "Could not reach the account service. Check your connection and try again.",
     accountErrorServer: "The account service returned an invalid response. Please try again.",
     accountErrorGeneric: "The account could not be updated. Please try again.",
-    checkoutPointsSaveError: "Order details were copied, but points could not be saved. Please contact us in Messenger.",
-    orderAlreadyConfirmed: "This order has already been confirmed.",
-    orderCopiedNoAccount: "Order details copied. Sign in to earn points on your next order.",
+    adminError: "Admin authentication failed or is not configured. Set ADMIN_PASSWORD to a strong secret (16+ characters).",
+    orderCopiedNoAccount: "Order details copied. Sign in to submit this order and track its status.",
     signInForRewards: "Sign in to earn and redeem loyalty points.",
     orderFallbackLabel: "Order details to copy manually",
     orderTextHeading: "Y-Cuts Production — order request",
@@ -248,7 +255,15 @@ const translations = {
     loyaltyBalance: "رصيد النقاط",
     pointsRuleNote: "تكسب ١٠ نقاط عن كل ١٠٠ جنيه من إجمالي الطلب النهائي، ويُحوّل الدولار بسعر الموقع.",
     pointsEarnedPreview: "ستحصل على +{points} نقطة من هذا الطلب.",
-    pointsEarnedNow: "حصلت على +{points} نقطة من هذا الطلب.",
+    pendingPaymentConfirmation: "+{points} نقطة بانتظار تأكيد الدفع.",
+    orderPending: "قيد الانتظار",
+    orderApproved: "تمت الموافقة",
+    orderRejected: "مرفوض",
+    signInToSubmitOrder: "سجّل الدخول لإرسال الطلب ومتابعته.",
+    submittingOrder: "جارٍ إرسال طلبك بشكل آمن…",
+    orderSubmitted: "تم إرسال الطلب. النقاط المكتسبة معلّقة حتى الموافقة على الدفع.",
+    orderCopiedPending: "تم نسخ التفاصيل. أرسل الطلب عبر ماسنجر؛ لن تُضاف النقاط إلا بعد الموافقة على الدفع.",
+    messengerPopupBlocked: "اسمح بالنوافذ المنبثقة لفتح ماسنجر وإرسال طلبك.",
     redeemPoints: "استبدل ١٠٠ نقطة بخصم ١٠٪ (بحد أقصى ١٠٪)",
     signInForPoints: "سجّل الدخول أو أنشئ حساباً لكسب النقاط واستبدالها.",
     signInToEarn: "سجّل الدخول لكسب النقاط",
@@ -292,9 +307,8 @@ const translations = {
     accountErrorNetwork: "تعذّر الاتصال بخدمة الحساب. تحقق من اتصالك وحاول مرة أخرى.",
     accountErrorServer: "استجابت خدمة الحساب بشكل غير صالح. حاول مرة أخرى.",
     accountErrorGeneric: "تعذر تحديث الحساب. حاول مرة أخرى.",
-    checkoutPointsSaveError: "نُسخت تفاصيل الطلب، لكن تعذر حفظ النقاط. تواصل معنا عبر ماسنجر.",
-    orderAlreadyConfirmed: "تم تأكيد هذا الطلب من قبل.",
-    orderCopiedNoAccount: "نُسخت تفاصيل الطلب. سجّل الدخول لكسب النقاط في طلبك القادم.",
+    adminError: "تعذرت مصادقة المدير أو لم يتم إعدادها. اضبط ADMIN_PASSWORD بكلمة قوية (١٦ حرفاً على الأقل).",
+    orderCopiedNoAccount: "نُسخت تفاصيل الطلب. سجّل الدخول لإرسال هذا الطلب ومتابعة حالته.",
     signInForRewards: "سجّل الدخول لكسب نقاط الولاء واستبدالها.",
     orderFallbackLabel: "تفاصيل الطلب للنسخ اليدوي",
     orderTextHeading: "Y-Cuts Production — طلب جديد",
@@ -450,6 +464,8 @@ function accountErrorMessage(error) {
     serverConfig: "accountErrorServerConfig",
     networkError: "accountErrorNetwork",
     serverError: "accountErrorServer",
+    admin_credentials: "adminError",
+    admin_config: "adminError",
   };
   if (keys[error?.code]) return t(keys[error.code]);
   if (error?.detail) return error.detail;
@@ -918,16 +934,25 @@ function renderAccountHistory() {
       ? "—"
       : new Intl.DateTimeFormat(language === "ar" ? "ar-EG" : "en-US", { dateStyle: "medium" }).format(date);
     heading.textContent = t("historyOrder", { date: dateText });
+    const status = document.createElement("span");
+    status.className = `account-order-status is-${order.status || "pending"}`;
+    status.textContent = t({
+      pending: "orderPending",
+      approved: "orderApproved",
+      rejected: "orderRejected",
+    }[order.status] || "orderPending");
     const items = document.createElement("p");
     items.textContent = (order.items || []).map((item) => `${item.name} × ${formatCount(item.quantity)}`).join(" · ");
     const total = document.createElement("p");
     total.textContent = t("historyPrice", { price: formatPrice(order.finalTotalUsd) });
     const points = document.createElement("p");
-    points.textContent = t("historyPoints", {
-      redeemed: formatCount(order.pointsRedeemed),
-      earned: formatCount(order.pointsEarned),
-    });
-    card.append(heading, items, total, points);
+    points.textContent = order.status === "pending"
+      ? t("pendingPaymentConfirmation", { points: formatCount(order.pointsEarned) })
+      : t("historyPoints", {
+        redeemed: formatCount(order.pointsRedeemed),
+        earned: formatCount(order.status === "approved" ? order.pointsEarned : 0),
+      });
+    card.append(heading, status, items, total, points);
     historyList.append(card);
   });
 }
@@ -1180,7 +1205,7 @@ function buildArabicOrderText(profile) {
     `${translate("ar", "orderPointsRedeemed")}: ${new Intl.NumberFormat("ar-EG").format(quote.pointsRedeemed)}`,
     `${translate("ar", "checkoutPointsDiscount")}: ${formatPriceForLanguage(quote.discountUsd, "ar")}`,
     `${translate("ar", "checkoutFinalTotal")}: ${formatPriceForLanguage(quote.finalTotalUsd, "ar")}`,
-    profile ? translate("ar", "pointsEarnedPreview", { points: new Intl.NumberFormat("ar-EG").format(pointsEarned) }) : "",
+    profile ? `${translate("ar", "pendingPaymentConfirmation", { points: new Intl.NumberFormat("ar-EG").format(pointsEarned) })} (${translate("ar", "orderPending")})` : "",
     currency === "EGP" ? translate("ar", "currencyOrderNote", { rate: new Intl.NumberFormat("ar-EG").format(USD_TO_EGP_RATE) }) : "",
     "",
     translate("ar", "orderPaymentInstructions"),
@@ -1193,6 +1218,7 @@ function resetCheckoutProgress() {
   const messengerButton = document.querySelector("#send-messenger-order");
   copyButton.textContent = t("copyOrderDetails");
   copyButton.classList.remove("is-copied");
+  messengerButton.dataset.submitting = "false";
   messengerButton.setAttribute("aria-disabled", "true");
   messengerButton.setAttribute("tabindex", "-1");
   messengerButton.setAttribute("title", t("copyOrderFirst"));
@@ -1269,43 +1295,74 @@ async function copyOrderDetails() {
     messengerButton.removeAttribute("title");
     messengerButton.classList.remove("is-disabled");
     fallback.hidden = true;
-    checkoutConfirmed = true;
-    checkoutOwnerId = profile?.id || null;
-    saveCheckoutOrderId(checkoutCartSignature, checkoutOrderId, checkoutOwnerId);
-    checkoutCustomerForm.querySelectorAll("input").forEach((input) => {
-      input.disabled = true;
-    });
-    redeemPointsInput.disabled = true;
-
-    if (!profile) {
-      status.textContent = t("orderCopiedNoAccount");
-      return;
-    }
-    try {
-      const result = await accountService.confirmOrder({
-        id: checkoutOrderId,
-        pointsRedeemed: quote.pointsRedeemed,
-        items: checkoutItemsForApi(),
-      });
-      saveCheckoutOrderId(checkoutCartSignature, checkoutOrderId, profile.id);
-      refreshAccountUI({ profile: result.profile });
-      updateCheckoutLoyalty(result.profile, {
-        ...quote,
-        pointsEarned: result.order.pointsEarned,
-      });
-      status.textContent = result.alreadyConfirmed
-        ? t("orderAlreadyConfirmed")
-        : t("pointsEarnedNow", { points: formatCount(result.order.pointsEarned) });
-    } catch (error) {
-      console.error("Could not save the confirmed order and points:", error);
-      checkoutConfirmed = false;
-      resetCheckoutProgress();
-      status.textContent = accountErrorMessage(error);
-    }
+    status.textContent = profile ? t("orderCopiedPending") : t("orderCopiedNoAccount");
   } catch (error) {
     status.textContent = accountErrorMessage(error);
   } finally {
     copyButton.disabled = false;
+  }
+}
+
+async function submitMessengerOrder(event) {
+  event.preventDefault();
+  const link = event.currentTarget;
+  const status = document.querySelector("#order-copy-status");
+  if (link.getAttribute("aria-disabled") === "true" || link.dataset.submitting === "true") return;
+  if (!checkoutCustomerForm.reportValidity()) return;
+  const profile = accountService.getCurrentProfile();
+  if (!profile) {
+    status.textContent = t("signInToSubmitOrder");
+    openAccountDialog();
+    return;
+  }
+  const messengerWindow = window.open("about:blank", "_blank");
+  if (!messengerWindow) {
+    status.textContent = t("messengerPopupBlocked");
+    return;
+  }
+  messengerWindow.opener = null;
+  link.dataset.submitting = "true";
+  link.setAttribute("aria-disabled", "true");
+  link.classList.add("is-disabled");
+  status.textContent = t("submittingOrder");
+  try {
+    const quote = checkoutQuote || updateCheckoutPricing(profile);
+    const result = await accountService.submitOrder({
+      id: checkoutOrderId,
+      pointsRedeemed: quote.pointsRedeemed,
+      items: checkoutItemsForApi(),
+      contact: {
+        firstName: document.querySelector("#checkout-first-name").value.trim(),
+        lastName: document.querySelector("#checkout-last-name").value.trim(),
+        email: document.querySelector("#checkout-email").value.trim(),
+        phone: document.querySelector("#checkout-phone").value.trim(),
+      },
+    });
+    checkoutConfirmed = true;
+    checkoutOwnerId = profile.id;
+    saveCheckoutOrderId(checkoutCartSignature, checkoutOrderId, checkoutOwnerId);
+    refreshAccountUI({ profile: result.profile });
+    updateCheckoutLoyalty(result.profile, {
+      ...quote,
+      pointsEarned: result.order.pointsEarned,
+    });
+    messengerWindow.location.replace(MESSENGER_ORDER_URL);
+    status.textContent = t("orderSubmitted");
+    try {
+      localStorage.removeItem("ycuts-active-order-v1");
+    } catch (error) {
+      console.error("Could not clear the submitted checkout identifier:", error);
+    }
+    cart = [];
+    updateCart();
+    checkoutDialog.close();
+    showToast(t("orderSubmitted"));
+  } catch (error) {
+    messengerWindow.close();
+    link.dataset.submitting = "false";
+    link.setAttribute("aria-disabled", "false");
+    link.classList.remove("is-disabled");
+    status.textContent = accountErrorMessage(error);
   }
 }
 
@@ -1374,9 +1431,7 @@ document.querySelector("#checkout-button").addEventListener("click", showCheckou
 document.querySelector("#copy-order-details").addEventListener("click", copyOrderDetails);
 const messengerOrderLink = document.querySelector("#send-messenger-order");
 messengerOrderLink.href = MESSENGER_ORDER_URL;
-messengerOrderLink.addEventListener("click", (event) => {
-  if (event.currentTarget.getAttribute("aria-disabled") === "true") event.preventDefault();
-});
+messengerOrderLink.addEventListener("click", submitMessengerOrder);
 checkoutCustomerForm.addEventListener("input", () => {
   if (!checkoutConfirmed) resetCheckoutProgress();
 });

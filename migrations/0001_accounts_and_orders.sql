@@ -22,11 +22,19 @@ CREATE TABLE IF NOT EXISTS orders (
   points_redeemed INTEGER NOT NULL CHECK (points_redeemed >= 0),
   points_earned INTEGER NOT NULL CHECK (points_earned >= 0),
   items_json TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  customer_first_name TEXT NOT NULL DEFAULT '',
+  customer_last_name TEXT NOT NULL DEFAULT '',
+  customer_email TEXT NOT NULL DEFAULT '',
+  customer_phone TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (user_id, order_id)
 );
 
 CREATE INDEX IF NOT EXISTS orders_user_created_at
   ON orders (user_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS orders_status_created_at
+  ON orders (status, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS ycut_worker_config (
   key TEXT PRIMARY KEY NOT NULL,

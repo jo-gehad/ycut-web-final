@@ -381,7 +381,31 @@ dialog { color: var(--text-primary); }
 .account-history-entry { padding: .8rem; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-background); }
 .account-history-entry h4 { margin: 0 0 .35rem; font-size: .8rem; }
 .account-history-entry p { margin: .2rem 0 0; color: var(--text-secondary); font-size: .72rem; overflow-wrap: anywhere; }
+.account-order-status { display: inline-flex; width: fit-content; margin-block: .2rem .4rem; padding: .2rem .5rem; border: 1px solid var(--color-border); border-radius: 999px; color: var(--text-secondary); font-size: .66rem; font-weight: 700; text-transform: capitalize; }
+.account-order-status.is-pending { border-color: rgb(var(--color-accent-rgb) / .4); color: var(--color-accent); }
+.account-order-status.is-approved { border-color: rgb(47 158 98 / .5); color: #55c987; }
+.account-order-status.is-rejected { border-color: rgb(220 75 75 / .5); color: #f27b7b; }
 .account-history-empty { color: var(--text-secondary); font-size: .8rem; text-align: center; }
+.admin-page { min-height: 100vh; background: var(--color-background); }
+.admin-main { width: min(1120px, calc(100% - 2rem)); margin: 0 auto; padding-block: 1.5rem 4rem; }
+.admin-heading, .admin-orders-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-block-end: 2rem; }
+.admin-login-card { width: min(440px, 100%); margin: min(12vh, 7rem) auto 0; padding: 1.5rem; border: 1px solid var(--color-border-strong); border-radius: 16px; background: var(--color-surface); box-shadow: var(--shadow-card); }
+.admin-login-card h1, .admin-orders-heading h1 { margin-block: .35rem .5rem; font-size: clamp(1.35rem, 3vw, 1.8rem); }
+.admin-login-card > p { color: var(--text-secondary); font-size: .8rem; line-height: 1.6; }
+.admin-login-card code { color: var(--color-accent); }
+.admin-login-card form { display: grid; gap: .9rem; margin-block-start: 1rem; }
+.admin-login-card form .button { width: 100%; }
+.admin-message { min-height: 1.3em; margin-block: .7rem 0; color: #f27b7b; font-size: .76rem; overflow-wrap: anywhere; }
+.admin-order-list { display: grid; gap: .8rem; }
+.admin-order-card { padding: 1rem; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface); }
+.admin-order-card-heading { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+.admin-order-card-heading h2 { margin: 0; font-size: 1rem; }
+.admin-order-card dl { display: grid; grid-template-columns: minmax(110px, .3fr) 1fr; gap: .3rem .8rem; margin-block: .8rem 0; font-size: .76rem; }
+.admin-order-card dt { color: var(--text-secondary); }
+.admin-order-card dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.admin-order-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-block-start: 1rem; }
+.admin-order-actions .button { min-height: 42px; padding: .55rem .85rem; font-size: .76rem; }
+.admin-empty { padding-block: 2rem; color: var(--text-secondary); text-align: center; }
 .toast { position: fixed; z-index: 30; inset-inline-start: 50%; inset-block-end: 1.5rem; max-width: calc(100% - 2rem); padding: .7rem 1rem; border: 1px solid var(--color-border-strong); border-radius: 10px; background: var(--color-surface); color: var(--text-primary); font-size: .8rem; box-shadow: var(--shadow-card); opacity: 0; pointer-events: none; transform: translate(-50%, 10px); transition: opacity var(--transition-ui), transform var(--transition-ui); }
 .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
 

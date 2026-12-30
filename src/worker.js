@@ -1,5 +1,7 @@
 const SESSION_COOKIE = "ycut_session";
+const ADMIN_SESSION_COOKIE = "ycut_admin_session";
 const SESSION_SECONDS = 60 * 60 * 24 * 7;
+const ADMIN_SESSION_SECONDS = 60 * 60;
 const PASSWORD_ITERATIONS = 100_000;
 const POINTS_PER_100_EGP = 10;
 const POINTS_REDEEMED_PER_ORDER = 100;
@@ -30,6 +32,11 @@ const schemaDefinitions = {
     points_redeemed: "INTEGER NOT NULL DEFAULT 0 CHECK (points_redeemed >= 0)",
     points_earned: "INTEGER NOT NULL DEFAULT 0 CHECK (points_earned >= 0)",
     items_json: "TEXT NOT NULL DEFAULT '[]'",
+    status: "TEXT NOT NULL DEFAULT 'pending'",
+    customer_first_name: "TEXT NOT NULL DEFAULT ''",
+    customer_last_name: "TEXT NOT NULL DEFAULT ''",
+    customer_email: "TEXT NOT NULL DEFAULT ''",
+    customer_phone: "TEXT NOT NULL DEFAULT ''",
   },
 };
 
@@ -124,6 +131,11 @@ function ensureDatabaseSchema(db) {
           points_redeemed INTEGER NOT NULL CHECK (points_redeemed >= 0),
           points_earned INTEGER NOT NULL CHECK (points_earned >= 0),
           items_json TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending',
+          customer_first_name TEXT NOT NULL DEFAULT '',
+          customer_last_name TEXT NOT NULL DEFAULT '',
+          customer_email TEXT NOT NULL DEFAULT '',
+          customer_phone TEXT NOT NULL DEFAULT '',
           PRIMARY KEY (user_id, order_id)
         )`,
       ).run();
@@ -133,6 +145,9 @@ function ensureDatabaseSchema(db) {
       ).run();
       await db.prepare(
         "CREATE INDEX IF NOT EXISTS orders_user_created_at ON orders (user_id, created_at DESC)",
+      ).run();
+      await db.prepare(
+        "CREATE INDEX IF NOT EXISTS orders_status_created_at ON orders (status, created_at DESC)",
       ).run();
       await db.prepare(
         `CREATE TABLE IF NOT EXISTS ycut_worker_config (
@@ -199,6 +214,86 @@ async function createSession(userId, env) {
   const key = await getSessionKey(env);
   const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(payload));
   return `${payload}.${base64UrlEncode(new Uint8Array(signature))}`;
+}
+
+function getAdminPassword(env) {
+  if (typeof env.ADMIN_PASSWORD !== "string" || env.ADMIN_PASSWORD.length < 16) {
+    throw apiError("admin_config", 503);
+  }
+  return env.ADMIN_PASSWORD;
+}
+
+async function createAdminSession(env) {
+  const payload = base64UrlEncode(encoder.encode(JSON.stringify({
+    role: "admin",
+    exp: Math.floor(Date.now() / 1000) + ADMIN_SESSION_SECONDS,
+  })));
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(getAdminPassword(env)),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(payload));
+  return `${payload}.${base64UrlEncode(new Uint8Array(signature))}`;
+}
+
+async function isAdminRequest(request, env) {
+  const cookieHeader = request.headers.get("Cookie") || "";
+  const cookie = cookieHeader.split(";").map((part) => part.trim())
+    .find((part) => part.startsWith(`${ADMIN_SESSION_COOKIE}=`));
+  if (!cookie) return false;
+  const [payload, encodedSignature, extra] = cookie.slice(ADMIN_SESSION_COOKIE.length + 1).split(".");
+  if (!payload || !encodedSignature || extra) return false;
+  try {
+    const key = await crypto.subtle.importKey(
+      "raw",
+      encoder.encode(getAdminPassword(env)),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"],
+    );
+    const valid = await crypto.subtle.verify(
+      "HMAC",
+      key,
+      base64UrlDecode(encodedSignature),
+      encoder.encode(payload),
+    );
+    if (!valid) return false;
+    const claims = JSON.parse(decoder.decode(base64UrlDecode(payload)));
+    return claims.role === "admin"
+      && Number.isInteger(claims.exp)
+      && claims.exp > Math.floor(Date.now() / 1000);
+  } catch (error) {
+    if (error?.code === "admin_config") throw error;
+    return false;
+  }
+}
+
+function adminSessionCookie(request, token) {
+  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
+  return `${ADMIN_SESSION_COOKIE}=${token}; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=${ADMIN_SESSION_SECONDS}${secure}`;
+}
+
+function clearAdminSessionCookie(request) {
+  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
+  return `${ADMIN_SESSION_COOKIE}=; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=0${secure}`;
+}
+
+function equalBytes(left, right) {
+  if (left.length !== right.length) return false;
+  let difference = 0;
+  for (let index = 0; index < left.length; index += 1) difference |= left[index] ^ right[index];
+  return difference === 0;
+}
+
+async function verifyAdminPassword(candidate, expected) {
+  const [candidateHash, expectedHash] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(candidate)),
+    crypto.subtle.digest("SHA-256", encoder.encode(expected)),
+  ]);
+  return equalBytes(new Uint8Array(candidateHash), new Uint8Array(expectedHash));
 }
 
 async function readSession(request, env) {
@@ -307,13 +402,6 @@ async function verifyPassword(password, storedHash) {
   return { valid: equalBytes(supplied, legacyHash), upgradeHash: true };
 }
 
-function equalBytes(left, right) {
-  if (left.length !== right.length) return false;
-  let difference = 0;
-  for (let index = 0; index < left.length; index += 1) difference |= left[index] ^ right[index];
-  return difference === 0;
-}
-
 function profileFromRow(row) {
   return {
     id: row.id,
@@ -334,19 +422,11 @@ async function getUserById(db, userId) {
 async function getUserHistory(db, userId) {
   const result = await db.prepare(
     `SELECT order_id, created_at, subtotal_cents, discount_cents, final_total_cents,
-      points_redeemed, points_earned, items_json
+      points_redeemed, points_earned, items_json, status,
+      customer_first_name, customer_last_name, customer_email, customer_phone
      FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 100`,
   ).bind(userId).all();
-  return (result.results || []).map((row) => ({
-    id: row.order_id,
-    createdAt: row.created_at,
-    originalTotalUsd: row.subtotal_cents / 100,
-    discountUsd: row.discount_cents / 100,
-    finalTotalUsd: row.final_total_cents / 100,
-    pointsRedeemed: row.points_redeemed,
-    pointsEarned: row.points_earned,
-    items: JSON.parse(row.items_json),
-  }));
+  return (result.results || []).map(rowToOrder);
 }
 
 async function sessionData(request, env) {
@@ -492,7 +572,11 @@ async function pointsQuote(request, env) {
   });
 }
 
-async function confirmPointsOrder(request, env) {
+const ORDER_COLUMNS = `order_id, user_id, created_at, subtotal_cents, discount_cents, final_total_cents,
+  points_redeemed, points_earned, items_json, status,
+  customer_first_name, customer_last_name, customer_email, customer_phone`;
+
+async function submitPendingOrder(request, env) {
   assertSameOrigin(request);
   const userId = await readSession(request, env);
   if (!userId) throw apiError("sign_in_required", 401);
@@ -500,34 +584,39 @@ async function confirmPointsOrder(request, env) {
   if (typeof body.orderId !== "string" || !/^[\w-]{8,80}$/.test(body.orderId)) {
     throw apiError("invalid_order");
   }
-  const existing = await env.DB.prepare(
-    `SELECT order_id, created_at, subtotal_cents, discount_cents, final_total_cents,
-      points_redeemed, points_earned, items_json
-     FROM orders WHERE user_id = ? AND order_id = ?`,
-  ).bind(userId, body.orderId).first();
+  const existing = await env.DB.prepare(`SELECT ${ORDER_COLUMNS} FROM orders WHERE user_id = ? AND order_id = ?`)
+    .bind(userId, body.orderId).first();
   if (existing) {
     const user = await getUserById(env.DB, userId);
     return json({
       profile: profileFromRow(user),
       order: rowToOrder(existing),
-      alreadyConfirmed: true,
+      alreadySubmitted: true,
     });
   }
   const current = await getUserById(env.DB, userId);
   if (!current) throw apiError("sign_in_required", 401);
   const quote = computeQuote(body.items, body.pointsRedeemed, current.points);
+  const contact = body.contact;
+  const firstName = typeof contact?.firstName === "string" ? contact.firstName.trim() : "";
+  const lastName = typeof contact?.lastName === "string" ? contact.lastName.trim() : "";
+  const email = normalizeEmail(contact?.email);
+  const phone = typeof contact?.phone === "string" ? contact.phone.trim() : "";
+  if (!validateName(firstName) || !validateName(lastName)) throw apiError("invalid_name");
+  if (!validEmail(email)) throw apiError("invalid_email");
+  if (phone.length > 32) throw apiError("invalid_phone");
   const createdAt = new Date().toISOString();
   const update = env.DB.prepare(
-    `UPDATE users SET points = points - ? + ?
+    `UPDATE users SET points = points - ?
      WHERE id = ? AND points >= ?
        AND NOT EXISTS (SELECT 1 FROM orders WHERE user_id = ? AND order_id = ?)`,
-  ).bind(quote.pointsRedeemed, quote.pointsEarned, userId, quote.pointsRedeemed, userId, body.orderId);
+  ).bind(quote.pointsRedeemed, userId, quote.pointsRedeemed, userId, body.orderId);
   const insert = env.DB.prepare(
     `INSERT INTO orders (
        order_id, user_id, created_at, subtotal_cents, discount_cents, final_total_cents,
-       points_redeemed, points_earned, items_json
-     )
-     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE changes() = 1`,
+       points_redeemed, points_earned, items_json, status, customer_first_name,
+       customer_last_name, customer_email, customer_phone
+     ) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ? WHERE changes() = 1`,
   ).bind(
     body.orderId,
     userId,
@@ -538,42 +627,112 @@ async function confirmPointsOrder(request, env) {
     quote.pointsRedeemed,
     quote.pointsEarned,
     JSON.stringify(quote.items),
+    firstName,
+    lastName,
+    email,
+    phone,
   );
   const results = await env.DB.batch([update, insert]);
   if (!results[0]?.meta?.changes) {
-    const existing = await env.DB.prepare(
-      `SELECT order_id, created_at, subtotal_cents, discount_cents, final_total_cents,
-        points_redeemed, points_earned, items_json
-       FROM orders WHERE user_id = ? AND order_id = ?`,
-    ).bind(userId, body.orderId).first();
+    const existing = await env.DB.prepare(`SELECT ${ORDER_COLUMNS} FROM orders WHERE user_id = ? AND order_id = ?`)
+      .bind(userId, body.orderId).first();
     if (!existing) throw apiError("insufficient_points", 409);
     const user = await getUserById(env.DB, userId);
     return json({
       profile: profileFromRow(user),
       order: rowToOrder(existing),
-      alreadyConfirmed: true,
+      alreadySubmitted: true,
     });
   }
   const user = await getUserById(env.DB, userId);
-  const order = await env.DB.prepare(
-    `SELECT order_id, created_at, subtotal_cents, discount_cents, final_total_cents,
-      points_redeemed, points_earned, items_json
-     FROM orders WHERE user_id = ? AND order_id = ?`,
-  ).bind(userId, body.orderId).first();
-  return json({ profile: profileFromRow(user), order: rowToOrder(order), alreadyConfirmed: false });
+  const order = await env.DB.prepare(`SELECT ${ORDER_COLUMNS} FROM orders WHERE user_id = ? AND order_id = ?`)
+    .bind(userId, body.orderId).first();
+  return json({ profile: profileFromRow(user), order: rowToOrder(order), alreadySubmitted: false });
 }
 
 function rowToOrder(row) {
   return {
     id: row.order_id,
+    userId: row.user_id,
     createdAt: row.created_at,
     originalTotalUsd: row.subtotal_cents / 100,
     discountUsd: row.discount_cents / 100,
     finalTotalUsd: row.final_total_cents / 100,
     pointsRedeemed: row.points_redeemed,
     pointsEarned: row.points_earned,
+    status: row.status || "pending",
+    contact: {
+      firstName: row.customer_first_name || "",
+      lastName: row.customer_last_name || "",
+      email: row.customer_email || "",
+      phone: row.customer_phone || "",
+    },
     items: JSON.parse(row.items_json),
   };
+}
+
+async function requireAdmin(request, env) {
+  if (!(await isAdminRequest(request, env))) throw apiError("admin_required", 401);
+}
+
+async function adminLogin(request, env) {
+  assertSameOrigin(request);
+  const body = await readJson(request);
+  if (typeof body.password !== "string" || body.password.length > 256
+    || !(await verifyAdminPassword(body.password, getAdminPassword(env)))) {
+    throw apiError("admin_credentials", 401);
+  }
+  const token = await createAdminSession(env);
+  return json({ authenticated: true }, 200, { "set-cookie": adminSessionCookie(request, token) });
+}
+
+async function listAdminOrders(request, env) {
+  await requireAdmin(request, env);
+  const result = await env.DB.prepare(
+    `SELECT ${ORDER_COLUMNS}, users.first_name AS user_first_name, users.last_name AS user_last_name,
+      users.email AS user_email
+     FROM orders LEFT JOIN users ON users.id = orders.user_id
+     ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, created_at DESC LIMIT 500`,
+  ).all();
+  return json({ orders: (result.results || []).map((row) => ({
+    ...rowToOrder(row),
+    contact: {
+      firstName: row.customer_first_name || row.user_first_name || "",
+      lastName: row.customer_last_name || row.user_last_name || "",
+      email: row.customer_email || row.user_email || "",
+      phone: row.customer_phone || "",
+    },
+  })) });
+}
+
+async function updateAdminOrder(request, env, status) {
+  assertSameOrigin(request);
+  await requireAdmin(request, env);
+  const body = await readJson(request);
+  if (typeof body.userId !== "string" || typeof body.orderId !== "string") {
+    throw apiError("invalid_order");
+  }
+  const updateOrder = env.DB.prepare(
+    "UPDATE orders SET status = ? WHERE user_id = ? AND order_id = ? AND status = 'pending'",
+  ).bind(status, body.userId, body.orderId);
+  const updatePoints = status === "approved"
+    ? env.DB.prepare(
+      `UPDATE users SET points = points + (
+         SELECT points_earned FROM orders WHERE user_id = ? AND order_id = ? AND status = 'approved'
+       ) WHERE id = ? AND changes() = 1`,
+    ).bind(body.userId, body.orderId, body.userId)
+    : env.DB.prepare(
+      `UPDATE users SET points = points + (
+         SELECT points_redeemed FROM orders WHERE user_id = ? AND order_id = ? AND status = 'rejected'
+       ) WHERE id = ? AND changes() = 1`,
+    ).bind(body.userId, body.orderId, body.userId);
+  await env.DB.batch([updateOrder, updatePoints]);
+  const order = await env.DB.prepare(
+    `SELECT ${ORDER_COLUMNS} FROM orders WHERE user_id = ? AND order_id = ?`,
+  ).bind(body.userId, body.orderId).first();
+  if (!order) throw apiError("order_not_found", 404);
+  const user = await getUserById(env.DB, body.userId);
+  return json({ order: rowToOrder(order), profile: user ? profileFromRow(user) : null });
 }
 
 async function updateProfile(request, env) {
@@ -603,13 +762,28 @@ async function routeApi(request, env) {
   if (pathname === "/api/account" && request.method === "GET") return json(await sessionData(request, env));
   if (pathname === "/api/profile/update" && request.method === "POST") return updateProfile(request, env);
   if (pathname === "/api/points/quote" && request.method === "POST") return pointsQuote(request, env);
-  if (pathname === "/api/points/update" && request.method === "POST") return confirmPointsOrder(request, env);
+  if (pathname === "/api/points/update" && request.method === "POST") return submitPendingOrder(request, env);
+  if (pathname === "/api/admin/login" && request.method === "POST") return adminLogin(request, env);
+  if (pathname === "/api/admin/logout" && request.method === "POST") {
+    assertSameOrigin(request);
+    return json({ ok: true }, 200, { "set-cookie": clearAdminSessionCookie(request) });
+  }
+  if (pathname === "/api/admin/orders" && request.method === "GET") return listAdminOrders(request, env);
+  if (pathname === "/api/admin/orders/approve" && request.method === "POST") {
+    return updateAdminOrder(request, env, "approved");
+  }
+  if (pathname === "/api/admin/orders/reject" && request.method === "POST") {
+    return updateAdminOrder(request, env, "rejected");
+  }
   return json({ error: "not_found" }, 404);
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/admin" || url.pathname === "/admin/") {
+      return env.ASSETS.fetch(new URL("/admin.html", request.url));
+    }
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     try {
       await ensureDatabaseSchema(env.DB);
