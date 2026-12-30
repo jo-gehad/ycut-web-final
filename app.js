@@ -26,6 +26,7 @@ const translations = {
     accountButton: "Sign in / My account", pointsShort: "PTS",
     languageLabel: "Switch language to Arabic", languageButton: "العربية",
     switchToEgp: "Switch currency to Egyptian pounds", switchToUsd: "Switch currency to U.S. dollars",
+    switchToLightTheme: "Switch to Day Mode", switchToDarkTheme: "Switch to Night Mode",
     currencyConverted: "Prices use an approximate rate of 1 USD = {rate} EGP. Confirm the final price before ordering.",
     currencyReturnedToUsd: "Prices are shown in U.S. dollars",
     currencyOrderNote: "EGP amounts use an approximate rate of 1 USD = {rate} EGP. Please confirm the final price before ordering.",
@@ -175,6 +176,7 @@ const translations = {
     accountButton: "تسجيل الدخول / حسابي", pointsShort: "نقطة",
     languageLabel: "تغيير اللغة إلى الإنجليزية", languageButton: "English",
     switchToEgp: "تغيير العملة إلى الجنيه المصري", switchToUsd: "تغيير العملة إلى الدولار الأمريكي",
+    switchToLightTheme: "التبديل إلى الوضع النهاري", switchToDarkTheme: "التبديل إلى الوضع الليلي",
     currencyConverted: "الأسعار محسوبة بسعر تقريبي: ١ دولار = {rate} جنيه مصري. أكّد السعر النهائي قبل الطلب.",
     currencyReturnedToUsd: "الأسعار معروضة بالدولار الأمريكي",
     currencyOrderNote: "المبالغ بالجنيه محسوبة بسعر تقريبي: ١ دولار = {rate} جنيه. يرجى تأكيد السعر النهائي قبل الطلب.",
@@ -343,6 +345,7 @@ const toast = document.querySelector("#toast");
 const categoryButtons = [...document.querySelectorAll(".category-chip")];
 const languageToggle = document.querySelector("#language-toggle");
 const currencyToggle = document.querySelector("#currency-toggle");
+const themeToggle = document.querySelector("#theme-toggle");
 const customForm = document.querySelector("#custom-package-form");
 const accountService = window.YCutsAccountService;
 const accountToggle = document.querySelector("#account-toggle");
@@ -376,6 +379,30 @@ function loadLanguage() {
     return localStorage.getItem("ycuts-language") === "ar" ? "ar" : "en";
   } catch {
     return "en";
+  }
+}
+
+function loadThemePreference() {
+  try {
+    return localStorage.getItem("ycuts-theme") === "light" ? "light" : "dark";
+  } catch (error) {
+    console.error("Could not read the theme preference:", error);
+    return "dark";
+  }
+}
+
+function setTheme(theme, persist = true) {
+  document.documentElement.dataset.theme = theme;
+  document.body.dataset.theme = theme;
+  document.documentElement.style.colorScheme = theme;
+  document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#F8FAFC" : "#050B14";
+  themeToggle.setAttribute("aria-label", t(theme === "dark" ? "switchToLightTheme" : "switchToDarkTheme"));
+  themeToggle.title = t(theme === "dark" ? "switchToLightTheme" : "switchToDarkTheme");
+  if (!persist) return;
+  try {
+    localStorage.setItem("ycuts-theme", theme);
+  } catch (error) {
+    console.error("Could not save the theme preference:", error);
   }
 }
 
@@ -588,6 +615,11 @@ function applyLanguage() {
 
   languageToggle.textContent = t("languageButton");
   languageToggle.setAttribute("aria-label", t("languageLabel"));
+  const themeAction = document.documentElement.dataset.theme === "dark"
+    ? "switchToLightTheme"
+    : "switchToDarkTheme";
+  themeToggle.setAttribute("aria-label", t(themeAction));
+  themeToggle.title = t(themeAction);
   updateCurrencyButton();
   document.querySelector("#menu-toggle").setAttribute("aria-label", language === "ar" ? "فتح القائمة" : "Open menu");
   document.querySelector("#cart-close").setAttribute("aria-label", t("closeCart"));
@@ -1396,6 +1428,9 @@ languageToggle.addEventListener("click", () => setLanguage(language === "en" ? "
 currencyToggle.addEventListener("click", () => {
   setCurrency(currency === "USD" ? "EGP" : "USD");
 });
+themeToggle.addEventListener("click", () => {
+  setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+});
 searchInput.addEventListener("input", renderProducts);
 sortSelect.addEventListener("change", renderProducts);
 productGrid.addEventListener("click", (event) => {
@@ -1560,6 +1595,7 @@ document.addEventListener("keydown", (event) => {
 
 setAccountMode("login");
 setAccountPage("overview");
+setTheme(loadThemePreference(), false);
 applyLanguage();
 updateCustomEstimate();
 refreshAccountUI();

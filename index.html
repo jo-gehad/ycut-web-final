@@ -16,6 +16,15 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://workers.dev" />
     <title>Y-Cuts Production | Professional Video Editing &amp; Content Packages</title>
+    <script>
+      try {
+        const theme = localStorage.getItem("ycuts-theme") === "light" ? "light" : "dark";
+        document.documentElement.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#F8FAFC" : "#050B14";
+      } catch {
+        document.documentElement.dataset.theme = "dark";
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -58,6 +67,15 @@
         <button class="currency-toggle" id="currency-toggle" type="button" aria-label="Switch currency to Egyptian pounds">USD</button>
         <button class="language-toggle" id="language-toggle" type="button" aria-label="Switch language to Arabic">
           العربية
+        </button>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to Day Mode" title="Switch to Day Mode">
+          <svg class="theme-icon theme-icon-sun" aria-hidden="true" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+          </svg>
+          <svg class="theme-icon theme-icon-moon" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"></path>
+          </svg>
         </button>
         <button class="cart-button" id="cart-toggle" type="button" aria-expanded="false" aria-controls="cart-panel">
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 1.9-1.4L21 9H7M10 21h.01M18 21h.01" /></svg>
