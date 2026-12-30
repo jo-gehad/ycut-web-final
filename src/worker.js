@@ -575,6 +575,10 @@ async function pointsQuote(request, env) {
 const ORDER_COLUMNS = `order_id, user_id, created_at, subtotal_cents, discount_cents, final_total_cents,
   points_redeemed, points_earned, items_json, status,
   customer_first_name, customer_last_name, customer_email, customer_phone`;
+const ADMIN_ORDER_COLUMNS = `orders.order_id, orders.user_id, orders.created_at, orders.subtotal_cents,
+  orders.discount_cents, orders.final_total_cents, orders.points_redeemed, orders.points_earned,
+  orders.items_json, orders.status, orders.customer_first_name, orders.customer_last_name,
+  orders.customer_email, orders.customer_phone`;
 
 async function submitPendingOrder(request, env) {
   assertSameOrigin(request);
@@ -689,10 +693,10 @@ async function adminLogin(request, env) {
 async function listAdminOrders(request, env) {
   await requireAdmin(request, env);
   const result = await env.DB.prepare(
-    `SELECT ${ORDER_COLUMNS}, users.first_name AS user_first_name, users.last_name AS user_last_name,
+    `SELECT ${ADMIN_ORDER_COLUMNS}, users.first_name AS user_first_name, users.last_name AS user_last_name,
       users.email AS user_email
      FROM orders LEFT JOIN users ON users.id = orders.user_id
-     ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, created_at DESC LIMIT 500`,
+     ORDER BY CASE orders.status WHEN 'pending' THEN 0 ELSE 1 END, orders.created_at DESC LIMIT 500`,
   ).all();
   return json({ orders: (result.results || []).map((row) => ({
     ...rowToOrder(row),
